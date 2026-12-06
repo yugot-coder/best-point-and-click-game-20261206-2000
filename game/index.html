@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lighthouse Keeper's Last Night — a point and click adventure</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070a14; }
+  #game { position: fixed; display: block; touch-action: none; }
+  .overlay { position: fixed; z-index: 2; pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f2ead8; }
+  .overlay button { pointer-events: auto; }
+
+  #topbar { top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 12px 16px; gap: 12px; }
+  #title { font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-weight: bold; letter-spacing: .4px;
+    text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+  #title small { display: block; font-family: system-ui, sans-serif; font-size: 11px; font-weight: normal;
+    letter-spacing: 2px; text-transform: uppercase; color: #a9b0c2; margin-top: 2px; }
+  #objective { background: rgba(10,14,26,.82); border: 1px solid #4a5468; border-radius: 999px; padding: 8px 16px;
+    font-size: 14px; max-width: 46vw; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  #top-right { display: flex; gap: 8px; align-items: center; }
+  #storm-clock { background: rgba(10,14,26,.82); border: 1px solid #4a5468; border-radius: 999px; padding: 8px 12px;
+    font-size: 13px; color: #ffd98a; white-space: nowrap; }
+  .chip-btn { background: rgba(10,14,26,.82); border: 1px solid #4a5468; color: #f2ead8; border-radius: 999px;
+    padding: 8px 12px; font-size: 13px; cursor: pointer; }
+  .chip-btn:hover { border-color: #ffcf5c; color: #ffcf5c; }
+
+  #dialogue { left: 16px; top: 104px; width: min(520px, 46vw); background: rgba(10,14,26,.88);
+    border: 1px solid #4a5468; border-left: 4px solid #ffcf5c; border-radius: 10px; padding: 12px 16px 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.55); cursor: pointer; pointer-events: auto; }
+  #dialogue-speaker { font-family: Georgia, serif; font-size: 15px; font-weight: bold; color: #ffcf5c; margin-bottom: 4px; }
+  #dialogue-text { font-size: 15px; line-height: 1.5; min-height: 44px; }
+  #dialogue-hint { font-size: 11px; color: #a9b0c2; margin-top: 6px; text-align: right; }
+
+  #inventory-wrap { right: 16px; bottom: 16px; text-align: right; }
+  #inventory-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #a9b0c2;
+    text-shadow: 0 1px 4px rgba(0,0,0,.8); margin-bottom: 6px; }
+  #inventory { display: flex; gap: 8px; justify-content: flex-end; }
+  .slot { width: 76px; height: 76px; background: rgba(10,14,26,.88); border: 1px solid #4a5468; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    cursor: default; padding: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .slot.filled { cursor: pointer; }
+  .slot.filled:hover { border-color: #ffcf5c; }
+  .slot.selected { border-color: #ffcf5c; box-shadow: 0 0 0 2px #ffcf5c, 0 4px 14px rgba(0,0,0,.5); }
+  .slot-name { font-size: 11px; color: #f2ead8; }
+  .slot-empty { font-size: 20px; color: #4a5468; }
+
+  #tooltip { background: rgba(10,14,26,.92); border: 1px solid #ffcf5c; color: #ffcf5c; border-radius: 6px;
+    padding: 4px 10px; font-size: 12px; white-space: nowrap; z-index: 3; }
+
+  #win-panel { inset: 0; display: flex; align-items: center; justify-content: center; z-index: 4; }
+  #win-card { background: rgba(10,14,26,.94); border: 1px solid #ffcf5c; border-radius: 14px; padding: 28px 36px;
+    text-align: center; max-width: 520px; box-shadow: 0 8px 40px rgba(0,0,0,.7); pointer-events: auto; }
+  #win-card h1 { font-family: Georgia, serif; font-size: 30px; color: #ffcf5c; margin: 0 0 8px; }
+  #win-card p { font-size: 15px; line-height: 1.55; margin: 0 0 8px; }
+  #win-stats { font-size: 13px; color: #a9b0c2; margin-bottom: 16px; }
+  #play-again-btn { background: #ffcf5c; color: #1a1405; border: none; border-radius: 999px; padding: 10px 22px;
+    font-size: 15px; font-weight: bold; cursor: pointer; }
+  #play-again-btn:hover { background: #ffe08a; }
+
+  .hidden { display: none !important; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #keys-hint { left: 16px; bottom: 16px; font-size: 11px; color: rgba(169,176,194,.85); text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="The Lighthouse Keeper's Last Night: a painted point and click adventure. Talk to Bram, fetch the oil, and light the lamp."></canvas>
+
+<div id="topbar" class="overlay">
+  <div id="title">The Lighthouse Keeper's Last Night<small>A point &amp; click adventure</small></div>
+  <div id="objective">◆ Talk to Bram, the keeper</div>
+  <div id="top-right">
+    <span id="storm-clock">Storm in 10:00</span>
+    <button id="mute-btn" class="chip-btn" type="button" aria-pressed="false">🔊 Sound on</button>
+    <button id="restart-btn" class="chip-btn" type="button">↺ Restart</button>
+  </div>
+</div>
+
+<div id="keys-hint" class="overlay">Click the glowing hotspots · Tab cycles them · 1 / 2 arm an item · R restarts</div>
+
+<div id="dialogue" class="overlay hidden">
+  <div id="dialogue-speaker">Bram</div>
+  <div id="dialogue-text"></div>
+  <div id="dialogue-hint">click to finish the line</div>
+</div>
+
+<div id="inventory-wrap" class="overlay">
+  <div id="inventory-label">Inventory</div>
+  <div id="inventory"></div>
+</div>
+
+<div id="tooltip" class="overlay hidden"></div>
+
+<div id="win-panel" class="overlay hidden">
+  <div id="win-card">
+    <h1>✦ The Light Is Lit ✦</h1>
+    <p>The lamp catches, the beam swings out over the black water — and far below, a little ship turns toward home.</p>
+    <p>Bram claps your shoulder. “There she burns. Tonight, every ship finds its way.”</p>
+    <div id="win-stats"></div>
+    <button id="play-again-btn" type="button">Play again</button>
+  </div>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
